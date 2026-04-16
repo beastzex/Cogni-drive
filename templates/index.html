@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cogni-Drive Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #00ffff;
+            --bg-color: #000000; 
+            --surface-color-alpha: rgba(31, 40, 51, 0.7); 
+            --text-color: #c5c6c7;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            margin: 0; 
+            padding: 0;
+            overflow-x: hidden; /* Hide horizontal scroll */
+        }
+        
+        /* --- NEW PURE CSS STARFIELD --- */
+        /* This creates the animated stars */
+        @keyframes move-stars {
+            from { transform: translateY(0); }
+            to   { transform: translateY(-2000px); }
+        }
+        #star-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+        .stars {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background-color: white;
+            border-radius: 50%;
+            animation: move-stars 20s linear infinite;
+        }
+        .stars:nth-child(2) {
+            width: 2px;
+            height: 2px;
+            animation-duration: 30s;
+            animation-delay: -5s;
+        }
+        .stars:nth-child(3) {
+            width: 1px;
+            height: 1px;
+            animation-duration: 40s;
+            animation-delay: -10s;
+        }
+        /* --- END PURE CSS STARFIELD --- */
+        
+        #hero-section {
+            height: 100vh; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box; 
+        }
+        
+        #dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            width: 90vw; 
+            max-width: 1200px; 
+            height: 85vh; 
+            gap: 20px;
+        }
+
+        .pane {
+            background: var(--surface-color-alpha);
+            backdrop-filter: blur(10px); 
+            border-radius: 12px;
+            border: 1px solid var(--primary-color);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1);
+            padding: 20px; display: flex; flex-direction: column;
+            opacity: 0; transform: scale(0.95);
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        
+        #main-pane { opacity: 1; transform: scale(1); justify-content: center; align-items: center; }
+        h1 {
+            font-family: 'Orbitron', sans-serif; color: var(--primary-color);
+            text-align: center; text-shadow: 0 0 10px var(--primary-color);
+            letter-spacing: 2px; margin-bottom: 5px;
+        }
+        #version { text-align: center; font-size: 0.8em; color: #66fcf1; margin-bottom: 15px; }
+        
+        /* --- App Styles (Unchanged) --- */
+        #micButton {
+            width: 100px; height: 100px; border-radius: 50%;
+            background: radial-gradient(circle, #007bff, var(--primary-color));
+            border: 3px solid var(--primary-color); cursor: pointer; display: flex;
+            justify-content: center; align-items: center; margin: 20px auto;
+            transition: all 0.3s ease; box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+        #micButton:hover { transform: scale(1.1); box-shadow: 0 0 25px rgba(0, 255, 255, 0.9); }
+        #micButton.listening { background: var(--danger-color); border-color: #ff6b81; box-shadow: 0 0 20px #dc3545; animation: pulse 1.2s infinite ease-in-out; }
+        #micIcon { width: 50px; height: 50px; fill: white; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #statusBox { margin-top: 15px; padding: 15px; background: rgba(11, 12, 16, 0.8); border-radius: 8px; border: 1px solid #45a29e; text-align: center; color: var(--text-color); min-height: 40px; font-size: 1.1em; line-height: 1.5; }
+        #statusMessage { margin: 0; }
+        #statusMessage strong { color: var(--primary-color); }
+        #confirmationButtons { margin-top: 20px; display: none; flex-direction: column; gap: 15px; width: 80%; align-items: center; }
+        .btn { padding: 12px 20px; border: 2px solid; border-radius: 8px; font-size: 14px; font-family: 'Orbitron', sans-serif; cursor: pointer; background-color: transparent; color: white; transition: all 0.3s ease; text-transform: uppercase; width: 100%; }
+        .btn:hover { background-color: white; color: black; transform: translateY(-3px); }
+        #mapBtn { border-color: var(--primary-color); color: var(--primary-color); }
+        #mapBtn:hover { background-color: var(--primary-color); color: black; }
+        #yesBtn { border-color: var(--success-color); color: var(--success-color); }
+        #yesBtn:hover { background-color: var(--success-color); color: white; }
+        #noBtn { border-color: var(--danger-color); color: var(--danger-color); }
+        #noBtn:hover { background-color: var(--danger-color); color: white; }
+        #info-pane h2 { font-family: 'Orbitron', sans-serif; color: var(--primary-color); margin-top: 0; border-bottom: 1px solid #45a29e; padding-bottom: 10px; }
+        #info-pane img { width: 100%; height: 250px; border-radius: 8px; object-fit: cover; margin-bottom: 15px; border: 1px solid #45a29e; background-color: #0b0c10; }
+        #crowd-data { font-size: 1.1em; font-weight: bold; }
+        #crowd-data span { color: var(--primary-color); }
+
+        /* --- Content Sections (Unchanged) --- */
+        .content-section {
+            padding: 60px 40px;
+            max-width: 900px;
+            margin: 40px auto;
+            background: var(--surface-color-alpha);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid var(--primary-color);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1);
+        }
+        .content-section h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary-color);
+            font-size: 2.5em;
+            text-align: center;
+            margin-top: 0;
+            text-shadow: 0 0 8px var(--primary-color);
+        }
+        .content-section p, .content-section li {
+            font-size: 1.1em;
+            line-height: 1.7;
+            color: var(--text-color);
+        }
+        .content-section ul { list-style-type: none; padding-left: 0; }
+        .content-section li { position: relative; padding-left: 30px; margin-bottom: 15px; }
+        .content-section li::before {
+            content: '✓'; 
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+            background: rgba(31, 40, 51, 0.5); 
+            border-top: 1px solid var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div id="star-container">
+        <div class="stars"></div>
+        <div class="stars"></div>
+        <div class="stars"></div>
+    </div>
+    <header id="hero-section">
+        <div id="dashboard-container">
+            <div id="info-pane" class="pane">
+                <h2 id="info-title">Context</h2>
+                <img id="info-image" src="" alt="Contextual Image">
+                <div id="crowd-data-container">
+                    <p id="crowd-data"></p>
+                </div>
+            </div>
+
+            <div id="main-pane" class="pane">
+                <h1>Cogni-Drive</h1>
+                <p id="version">Prototype {{ version }}</p>
+                <button id="micButton" title="Click and Speak"><svg id="micIcon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a8 8 0 0 0 7 7.93V22h2v-2.07A8 8 0 0 0 21 12v-2h-2z"/></svg></button>
+                <div id="statusBox"><p id="statusMessage">Click the mic to start.</p></div>
+                <div id="confirmationButtons">
+                    <button id="mapBtn" class="btn">Show Map</button>
+                    <button id="yesBtn" class="btn">Yes, Proceed</button>
+                    <button id="noBtn" class.btn">No, Cancel</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="purpose" class="content-section">
+            <h2>Our Purpose</h2>
+            <p>The goal of Cogni-Drive is to transform the driving experience from a simple commute into a seamless, human-centric interaction. We aim to create a proactive, intelligent co-pilot that understands your needs, manages your tasks, and enhances your safety, all through the power of natural voice and Generative AI.</p>
+        </section>
+
+        <section id="how-it-works" class="content-section">
+            <h2>How Our Project Works</h2>
+            <p>Cogni-Drive is built on a sophisticated, event-driven architecture. Here’s a simplified breakdown of the flow:</p>
+            <ul>
+                <li><strong>Voice to Text:</strong> Your voice is captured by the browser's SpeechRecognition API and securely transcribed into text.</li>
+                <li><strong>AI Brain (GenAI):</strong> This text is sent to our powerful backend, which uses Google's Gemini Pro to understand your intent. For proactive offers, it checks your simulated car status (like fuel level) first.</li>
+                <li><strong>Immersive UI:</strong> The frontend, built on plain HTML, CSS, and JavaScript, receives this data and renders the response, the contextual image, and any action buttons (like "Show Map").</li>
+                <li><strong>Dynamic Images (Proxy):</strong> The AI's response generates an image query. Our server searches for the image, downloads it, and serves it as a secure, fast Data-URI.</li>
+                <li><strong>Proactive e-Commerce:</strong> If you accept an offer, the app simulates a payment and navigation flow, demonstrating a true end-to-end e-commerce transaction.</li>
+            </ul>
+        </section>
+
+        <section id="about" class="content-section">
+            <h2>About Us</h2>
+            <p>We are a team of passionate developers and innovators competing in the Tata Technologies Innovent hackathon. Our project, Cogni-Drive, is our vision for the future of in-vehicle systems, focusing on safety, convenience, and a truly immersive experience. This prototype was built in just 48 hours, demonstrating the power of modern AI and web technologies.</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2025 Cogni-Drive Team. A Tata Technologies Innovent Submission.</p>
+    </footer>
+
+    <script>
+        // --- All our old app logic (unchanged) ---
+        const micButton = document.getElementById('micButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const confirmationButtons = document.getElementById('confirmationButtons');
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const mapBtn = document.getElementById('mapBtn'); 
+        const infoPane = document.getElementById('info-pane');
+        const infoTitle = document.getElementById('info-title');
+        const infoImage = document.getElementById('info-image');
+        const crowdData = document.getElementById('crowd-data');
+        let currentActionType = null;
+        let currentMapQuery = null; 
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            statusMessage.innerHTML = "<strong>Error:</strong> Browser doesn't support Speech Recognition.";
+            micButton.disabled = true;
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        micButton.addEventListener('click', () => {
+            if (micButton.classList.contains('listening')) {
+                recognition.stop();
+            } else {
+                resetUI(); 
+                recognition.start();
+            }
+        });
+        yesBtn.addEventListener('click', () => handleConfirmation('yes'));
+        noBtn.addEventListener('click', () => handleConfirmation('no'));
+        mapBtn.addEventListener('click', showMap); 
+        recognition.onstart = () => { micButton.classList.add('listening'); updateStatus("Listening..."); };
+        recognition.onend = () => { micButton.classList.remove('listening'); };
+        recognition.onerror = (event) => { updateStatus(`<strong>Error:</strong> ${event.error}`); };
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            updateStatus(`<strong>You said:</strong> "${transcript}"`);
+            sendTextToAPI(transcript);
+        };
+        async function sendTextToAPI(text) {
+            updateStatus("Thinking...");
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: text })
+                });
+                if (!response.ok) { throw new Error(`Server error: ${response.status}`); }
+                const data = await response.json();
+                infoImage.src = data.image_url;
+                showPane(infoPane);
+                if (data.status === 'proactive_offer') {
+                    updateStatus(data.message, true);
+                    currentActionType = data.action_type;
+                    currentMapQuery = data.map_query; 
+                    infoTitle.innerText = data.place_name;
+                    crowdData.innerHTML = `Crowd Level: <span>${data.crowd_level}</span>`;
+                    showConfirmationButtons(true);
+                } else if (data.status === 'success') {
+                    updateStatus(`<strong>AI:</strong> ${data.response_text}`, true);
+                    infoTitle.innerText = "Contextual Image";
+                    crowdData.innerHTML = "";
+                }
+            } catch (error) {
+                console.error('API error:', error);
+                updateStatus("<strong>Error:</strong> Could not connect to API.");
+            }
+        }
+        async function handleConfirmation(confirmation) {
+            hideConfirmationButtons();
+            updateStatus("Processing your choice...");
+            try {
+                const response = await fetch('/api/confirm_action', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action_type: currentActionType,
+                        confirmation: confirmation
+                    })
+                });
+                const data = await response.json(); 
+                updateStatus(`<strong>AI:</strong> ${data.response_text}`, true);
+                infoTitle.innerText = "Confirmation";
+                infoImage.src = data.image_url;
+                crowdData.innerHTML = "";
+                showPane(infoPane);
+                resetActionState();
+            } catch (error) { 
+                console.error('Confirmation error:', error);
+                updateStatus("<strong>Error:</strong> Could not process confirmation.");
+            }
+        }
+        function showMap() {
+            if (currentMapQuery) {
+                const destination = encodeURIComponent(currentMapQuery);
+                const mapUrl = `https://www.google.com/maps/dir/?api=1&origin=My+Location&destination=${destination}`;
+                window.open(mapUrl, '_blank'); 
+            }
+        }
+        function updateStatus(text, speakText = false) {
+            statusMessage.innerHTML = text;
+            if (speakText) { speak(text.replace(/<[^>]*>?/gm, '')); }
+        }
+        function speak(text) {
+            window.speechSynthesis.cancel(); 
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+        function showPane(paneElement) {
+            paneElement.style.opacity = '1';
+            paneElement.style.transform = 'scale(1)';
+        }
+        function hidePane(paneElement) {
+            paneElement.style.opacity = '0';
+            paneElement.style.transform = 'scale(0.95)';
+        }
+        function showConfirmationButtons(showMap = false) {
+            mapBtn.style.display = showMap ? 'block' : 'none';
+            yesBtn.style.display = 'block';
+            noBtn.style.display = 'block';
+            confirmationButtons.style.display = 'flex';
+        }
+        function hideConfirmationButtons() {
+            confirmationButtons.style.display = 'none';
+        }
+        function resetUI() {
+            hidePane(infoPane);
+            hideConfirmationButtons();
+            resetActionState();
+        }
+        function resetActionState() {
+            currentActionType = null;
+            currentMapQuery = null;
+        }
+        document.addEventListener('DOMContentLoaded', resetUI);
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const starContainer = document.getElementById('star-container');
+            const numStars = 200; // Number of stars
+            
+            for (let i = 0; i < numStars; i++) {
+                const star = document.createElement('div');
+                star.classList.add('stars');
+                
+                // Random size
+                const size = Math.random() * 2 + 1; // 1px to 3px
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                
+                // Random position
+                star.style.top = `${Math.random() * 2000}px`; // Start position
+                star.style.left = `${Math.random() * 100}%`;
+                
+                // Random animation speed/delay
+                star.style.animationDuration = `${Math.random() * 20 + 20}s`; // 20-40s
+                star.style.animationDelay = `-${Math.random() * 40}s`;
+                
+                starContainer.appendChild(star);
+            }
+        });
+    </script>
+</body>
+</html>
